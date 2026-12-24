@@ -195,10 +195,13 @@ func fetchRemoteMovieSnapshotToFile(source snapshotSource, writer io.Writer) err
 		req.Header.Set("X-Server-Token", source.Token)
 	}
 
-	client := &http.Client{Transport: &http.Transport{
-		TLSClientConfig:    &tls.Config{InsecureSkipVerify: true},
-		DisableCompression: true,
-	}}
+	client := &http.Client{
+		Timeout: constants.REMOTE_SERVER_TIMEOUT_SECONDS * time.Second,
+		Transport: &http.Transport{
+			TLSClientConfig:    &tls.Config{InsecureSkipVerify: true},
+			DisableCompression: true,
+		},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return &remoteServerError{status: http.StatusBadGateway, message: "could not reach remote server: " + err.Error()}
