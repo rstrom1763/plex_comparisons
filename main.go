@@ -2,16 +2,36 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"os"
+	"path/filepath"
 	"slices"
 
 	utils "github.com/rstrom1763/goUtils"
 	projectutils "github.com/rstrom1763/plex_comparisons/utils"
 )
 
+const usage = `Usage: %s <command> [arguments]
+
+  dump
+      Export movies, episodes and songs to CSV using PLEX_DB_PATH in .env.
+  compare <file1.csv> <file2.csv> <media-type>
+      Write the items missing from each dump to separate CSV files.
+  byteSum <file.csv> <media-type>
+      Show the total size of the items in a dump.
+  server
+      Start the web server.
+  install
+      Install, enable and restart the systemd service on Linux.
+  help, -h, --help
+      Show this help.
+
+Media types: movie, show, song
+`
+
 func main() {
-	exitOnError(runCLI(os.Args))
+	exitOnError(runCLI(os.Args, os.Stdout))
 }
 
 func exitOnError(err error) {
@@ -20,9 +40,13 @@ func exitOnError(err error) {
 	}
 }
 
-func runCLI(args []string) error {
-	if len(args) == 1 {
-		return fmt.Errorf("not enough arguments")
+func runCLI(args []string, stdout io.Writer) error {
+	if len(args) == 1 || slices.Contains([]string{"help", "-h", "--help"}, args[1]) {
+		if len(args) > 2 {
+			return fmt.Errorf("expected 1 argument, got %d", len(args)-1)
+		}
+		_, err := fmt.Fprintf(stdout, usage, filepath.Base(args[0]))
+		return err
 	}
 
 	switch arg := args[1]; arg {
@@ -79,7 +103,7 @@ func runCLI(args []string) error {
 
 		byteCountString := utils.HumanReadableByteCountString(byteCount)
 
-		fmt.Printf("Bytes: %s\n", byteCountString)
+		fmt.Fprintf(stdout, "Bytes: %s\n", byteCountString)
 
 	case "server":
 		err := RunServer()
