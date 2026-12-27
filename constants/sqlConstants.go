@@ -2,21 +2,21 @@ package constants
 
 const MOVIE_DUMP_QUERY string = `SELECT
     metadata_items.title,
-    metadata_items.content_rating AS rating,
+    IFNULL(metadata_items.content_rating,'') AS rating,
     IFNULL(year,0) AS year,
-    metadata_items.tags_genre AS genre,
+    IFNULL(metadata_items.tags_genre,'') AS genre,
     library_sections.name AS library,
     CASE library_sections.section_type
         WHEN 1 THEN 'Movie'
         ELSE 'Unknown'
         END AS media_type,
     media_parts.file,
-    media_parts.hash,
-    media_parts.size,
+    IFNULL(media_parts.hash,'') AS hash,
+    IFNULL(media_parts.size,0) AS size,
     IFNULL(media_parts.duration,0) AS duration,
-    media_items.container,
+    IFNULL(media_items.container,'') AS container,
     IFNULL(media_items.bitrate,0) AS bitrate,
-    media_items.video_codec,
+    IFNULL(media_items.video_codec,'') AS video_codec,
     IFNULL(media_items.height,0) AS height,
     IFNULL(media_items.width,0) AS width,
     CASE
@@ -25,10 +25,11 @@ const MOVIE_DUMP_QUERY string = `SELECT
         WHEN width <= 2048 THEN '1080p'
         WHEN width <= 2560 THEN '1440p'
         ELSE '4K' END AS resolution,
-    media_items.audio_codec,
+    IFNULL(media_items.audio_codec,'') AS audio_codec,
     IFNULL(metadata_items.rating,0) AS critic_rating,
     IFNULL(metadata_items.audience_rating,0) AS audience_rating,
-    metadata_items.hash AS metadata_hash
+    IFNULL(metadata_items.hash,'') AS metadata_hash,
+    media_parts.id
 FROM metadata_items
     JOIN media_items ON media_items.metadata_item_id = metadata_items.id
     JOIN media_parts ON media_parts.media_item_id = media_items.id
