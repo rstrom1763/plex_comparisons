@@ -157,7 +157,7 @@ func backupExistingInstallDatabase(cfg installConfig) error {
 func installedDatabasePath(cfg installConfig) (string, error) {
 	envData, err := os.ReadFile(cfg.EnvPath)
 	if os.IsNotExist(err) {
-		return filepath.Join(cfg.InstallDir, "local_state.db"), nil
+		return filepath.Join(cfg.InstallDir, constants.LOCAL_DB_FILENAME), nil
 	}
 	if err != nil {
 		return "", err
@@ -169,7 +169,7 @@ func installedDatabasePath(cfg installConfig) (string, error) {
 		}
 		return filepath.Join(cfg.InstallDir, dbPath), nil
 	}
-	return filepath.Join(cfg.InstallDir, "local_state.db"), nil
+	return filepath.Join(cfg.InstallDir, constants.LOCAL_DB_FILENAME), nil
 }
 
 func copyFileIfMissing(src string, dst string, mode os.FileMode) error {
