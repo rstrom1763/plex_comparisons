@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/rstrom1763/plex_comparisons/constants"
 	"github.com/rstrom1763/plex_comparisons/structs"
 )
 
 func newTestDAO(t *testing.T) *LocalStateDAO {
 	t.Helper()
 
-	dao, err := NewLocalStateDAO(filepath.Join(t.TempDir(), "local_state.db"))
+	dao, err := NewLocalStateDAO(filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME))
 	if err != nil {
 		t.Fatalf("NewLocalStateDAO() error = %v", err)
 	}
@@ -214,7 +215,7 @@ func TestNewLocalStateDAOReturnsErrorForInaccessiblePath(t *testing.T) {
 }
 
 func TestNewLocalStateDAOReturnsOpenError(t *testing.T) {
-	if _, err := newLocalStateDAO(filepath.Join(t.TempDir(), "local_state.db"), "missing-driver"); err == nil {
+	if _, err := newLocalStateDAO(filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME), "missing-driver"); err == nil {
 		t.Fatal("newLocalStateDAO() error = nil, want open error")
 	}
 }
@@ -279,7 +280,7 @@ func TestNewLocalStateDAOReturnsTableSetupError(t *testing.T) {
 		localStateTables = originalTables
 	})
 
-	if _, err := NewLocalStateDAO(filepath.Join(t.TempDir(), "local_state.db")); err == nil {
+	if _, err := NewLocalStateDAO(filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME)); err == nil {
 		t.Fatal("NewLocalStateDAO() error = nil, want table setup error")
 	}
 }
@@ -294,7 +295,7 @@ func TestEnsureLocalStateTablesAttemptsAllTables(t *testing.T) {
 		localStateTables = originalTables
 	})
 
-	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "local_state.db"))
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME))
 	if err != nil {
 		t.Fatalf("sql.Open() error = %v", err)
 	}

@@ -120,7 +120,7 @@ func RunServer() error {
 	plexDataPath := os.Getenv("PLEX_DATA_PATH")
 	localDbPath := os.Getenv("LOCAL_DB_PATH")
 	if localDbPath == "" {
-		localDbPath = "./local_state.db"
+		localDbPath = "./" + constants.LOCAL_DB_FILENAME
 	}
 
 	localDAO, err := DAOS.NewLocalStateDAO(localDbPath)

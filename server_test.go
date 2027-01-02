@@ -16,13 +16,14 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/rstrom1763/plex_comparisons/DAOS"
 	"github.com/rstrom1763/plex_comparisons/auth"
+	"github.com/rstrom1763/plex_comparisons/constants"
 	"github.com/rstrom1763/plex_comparisons/structs"
 )
 
 func newTestLocalDAO(t *testing.T) *DAOS.LocalStateDAO {
 	t.Helper()
 
-	dao, err := DAOS.NewLocalStateDAO(filepath.Join(t.TempDir(), "local_state.db"))
+	dao, err := DAOS.NewLocalStateDAO(filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME))
 	if err != nil {
 		t.Fatalf("NewLocalStateDAO() error = %v", err)
 	}
@@ -550,7 +551,7 @@ func TestServerHandlersValidateBadRequests(t *testing.T) {
 
 func TestServerHandlersReturnInternalErrors(t *testing.T) {
 	chdirTemp(t)
-	dao, err := DAOS.NewLocalStateDAO(filepath.Join(t.TempDir(), "local_state.db"))
+	dao, err := DAOS.NewLocalStateDAO(filepath.Join(t.TempDir(), constants.LOCAL_DB_FILENAME))
 	if err != nil {
 		t.Fatalf("NewLocalStateDAO() error = %v", err)
 	}
@@ -1032,7 +1033,7 @@ func TestRunServerReturnsEarlyConfigurationErrors(t *testing.T) {
 	if err := os.Chdir(badPlexDir); err != nil {
 		t.Fatalf("Chdir(badPlexDir) error = %v", err)
 	}
-	env := "PORT=0\nPROTOCOL=http\nLOCAL_DB_PATH=local_state.db\nPLEX_DB_PATH=missing/plex.db\n"
+	env := "PORT=0\nPROTOCOL=http\nLOCAL_DB_PATH=" + constants.LOCAL_DB_FILENAME + "\nPLEX_DB_PATH=missing/plex.db\n"
 	if err := os.WriteFile(".env", []byte(env), 0644); err != nil {
 		t.Fatalf("WriteFile(.env) error = %v", err)
 	}
