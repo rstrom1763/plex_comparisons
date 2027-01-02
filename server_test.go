@@ -350,6 +350,67 @@ func TestDuplicatesHandlerReturnsDuplicateGroups(t *testing.T) {
 	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte("Alien")) {
 		t.Fatalf("duplicates response = %d %q, want Alien duplicate", rec.Code, rec.Body.String())
 	}
+	if bytes.Contains(rec.Body.Bytes(), []byte(`"streams"`)) {
+		t.Fatal("unexpected stream data from a library without media_streams or color_trc")
+	}
+}
+
+func TestDuplicatesHandlerShowsStreamsPerFile(t *testing.T) {
+	db := newServerFixtureDB(t)
+	if _, err := db.Exec(`
+		ALTER TABLE media_items ADD COLUMN color_trc TEXT;
+		UPDATE media_items SET color_trc='smpte2084' WHERE id=10;
+		INSERT INTO media_items (id, metadata_item_id, library_section_id, video_codec, width)
+			VALUES (11, 10, 1, 'hevc', 3840);
+		INSERT INTO media_parts VALUES
+			(101, 11, '/media/other.mkv', 'other', 200, 7100000),
+			(102, 11, '/media/unknown.mkv', 'unknown', 100, NULL);
+		CREATE TABLE media_streams (
+			media_part_id INTEGER, "index" INTEGER, stream_type_id INTEGER,
+			codec TEXT, language TEXT, channels INTEGER, extra_data TEXT
+		);
+		INSERT INTO media_streams VALUES
+			(10, 0, 1, 'h264', NULL, NULL, 'ma%3AbitDepth=10'),
+			(10, 2, 2, 'ac3', 'fra', 6, 'ma%3AbitDepth=24'),
+			(10, 1, 2, 'aac', 'eng', 2, NULL),
+			(10, 3, 3, 'srt', 'eng', NULL, NULL),
+			(101, 0, 1, 'hevc', NULL, NULL, '{"ma:bitDepth":10,"ma:DOVIPresent":"1"}'),
+			(101, 1, 2, 'flac', NULL, NULL, NULL),
+			(102, 0, 1, 'hevc', NULL, NULL, '{broken');
+	`); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := serveServerHandler(http.MethodGet, "/api/duplicates", "/api/duplicates", duplicatesHandler(db), nil)
+	var groups [][]structs.Movie
+	if err := json.Unmarshal(rec.Body.Bytes(), &groups); err != nil || len(groups) != 1 || len(groups[0]) != 3 {
+		t.Fatalf("want one group with three files, got %s", rec.Body)
+	}
+	files := make(map[string]structs.Movie)
+	for _, movie := range groups[0] {
+		if movie.Streams == nil {
+			t.Fatalf("missing streams for %s", movie.File)
+		}
+		files[movie.Hash] = movie
+	}
+	first := files["movie-file"]
+	if first.Duration != 7000000 || first.AudioCodec != "aac" ||
+		first.Streams.BitDepth != 10 || first.Streams.DynamicRange != "HDR (PQ)" {
+		t.Fatalf("unexpected movie details: %+v, streams: %+v", first, first.Streams)
+	}
+	if audio := first.Streams.Audio; len(audio) != 2 || audio[0].Language != "eng" ||
+		audio[1].Codec != "ac3" || audio[1].Channels != 6 {
+		t.Fatalf("unexpected audio tracks or order: %+v", audio)
+	}
+	other := files["other"].Streams
+	if other.DynamicRange != "Dolby Vision" || other.BitDepth != 10 || len(other.Audio) != 1 || other.Audio[0].Codec != "flac" {
+		t.Fatalf("unexpected second file streams: %+v", other)
+	}
+	unknown := files["unknown"]
+	if unknown.Duration != 0 || unknown.AudioCodec != "" || unknown.Streams.DynamicRange != "" ||
+		unknown.Streams.BitDepth != 0 || len(unknown.Streams.Audio) != 0 {
+		t.Fatalf("inferred missing metadata: %+v", unknown)
+	}
 }
 
 func TestLoginSetupAndLogoutHandlers(t *testing.T) {

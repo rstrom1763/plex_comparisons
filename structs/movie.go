@@ -14,6 +14,7 @@ import (
 )
 
 type Movie struct {
+	partID         int64
 	Title          string  `json:"title"`           // metadata_items.title
 	ContentRating  string  `json:"rating"`          // metadata_items.content_rating
 	Year           int     `json:"year"`            // metadata_items.year
@@ -35,6 +36,8 @@ type Movie struct {
 	AudienceRating float64 `json:"audience_rating"` // metadata_items.audience_rating
 	MetadataHash   string  `json:"metadata_hash"`   // metadata_items.hash
 	QualityScore   float64 `json:"quality_score"`   // computed field
+
+	Streams *MovieStreams `json:"streams,omitempty"` // loaded only for duplicates
 }
 
 func (m *Movie) GetTitle() string {
@@ -195,6 +198,7 @@ func GetMovies(db *sql.DB) ([]*Movie, error) {
 		CriticRating   float64
 		AudienceRating float64
 		MetadataHash   string
+		partID         int64
 	)
 	var movies []*Movie
 
@@ -203,12 +207,13 @@ func GetMovies(db *sql.DB) ([]*Movie, error) {
 	}(rows)
 
 	for rows.Next() {
-		err = rows.Scan(&Title, &ContentRating, &Year, &Genre, &Library, &MediaType, &File, &Hash, &Size, &Duration, &Container, &Bitrate, &VideoCodec, &Height, &Width, &Resolution, &AudioCodec, &CriticRating, &AudienceRating, &MetadataHash)
+		err = rows.Scan(&Title, &ContentRating, &Year, &Genre, &Library, &MediaType, &File, &Hash, &Size, &Duration, &Container, &Bitrate, &VideoCodec, &Height, &Width, &Resolution, &AudioCodec, &CriticRating, &AudienceRating, &MetadataHash, &partID)
 		if err != nil {
 			return nil, fmt.Errorf("there was an error scanning the row: %w", err)
 		}
 
 		movie := Movie{
+			partID:         partID,
 			Title:          Title,
 			ContentRating:  ContentRating,
 			Year:           Year,
@@ -235,7 +240,7 @@ func GetMovies(db *sql.DB) ([]*Movie, error) {
 		movies = append(movies, &movie)
 
 	}
-	return movies, nil
+	return movies, rows.Err()
 }
 
 func GetMoviesFromCSVFile(path string) ([]*Movie, error) {

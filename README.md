@@ -44,6 +44,15 @@ separators as shown to match a directory precisely; separators are not converted
 If either value is empty or the prefix does not match, the path is unchanged.
 CSV imports are not remapped.
 
+### Comparing versions on the Duplicates page
+
+The web app shows each file's duration and audio codec, plus its video
+dynamic range, color depth and individual audio tracks when Plex has
+analyzed them. Track details list language, codec and channel count.
+Dynamic range uses Dolby Vision or color transfer metadata, not the
+resolution, codec or bit depth alone. `N/A` means information is unavailable,
+not that a file is SDR or has no audio. CSV columns are unchanged.
+
 ------------------------------------------------------------------------
 <a id="usage-dumping"></a>
 # 🔧 Usage: Dumping

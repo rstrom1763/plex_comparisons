@@ -32,6 +32,7 @@
         }
         .duplicate-details {
             flex: 1;
+            min-width: 0;
         }
         .duplicate-group h2 {
             margin-top: 0;
@@ -71,6 +72,8 @@
             color: var(--text-muted);
             margin-top: 4px;
             font-weight: 500;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
         }
         .file-item-header {
             display: flex;
@@ -179,7 +182,7 @@
 
     <script src="/static/js/navbar.js" type="module"></script>
     <script type="module">
-        import { formatSize, authenticatedFetch } from '/static/js/utils.js';
+        import { formatDuration, formatSize, authenticatedFetch } from '/static/js/utils.js';
         import { openVideoPlayer } from '/static/js/gallery.js';
 
         let duplicateGroups = [];
@@ -257,9 +260,23 @@
 
                     const meta = document.createElement('div');
                     meta.className = 'file-meta';
-                    meta.style.paddingLeft = '55px'; // Align with path text
+                    meta.style.paddingLeft = '75px'; // Align with path text
                     const qualityScore = (item.quality_score || 0).toFixed(2);
-                    meta.textContent = `${item.resolution} | ${item.video_codec} | ${formatSize(item.size)} | Quality Score: ${qualityScore} | Hash: ${item.hash || 'N/A'}`;
+                    const duration = item.duration > 0
+                        ? `${formatDuration(item.duration)} ${Math.floor(item.duration / 1000) % 60}s` : 'N/A';
+                    const depth = item.streams?.bit_depth;
+                    const tracks = item.streams?.audio || [];
+                    const audio = tracks.map(track => [
+                        track.language?.toUpperCase(),
+                        track.codec?.toUpperCase(),
+                        track.channels > 0 && `${track.channels}ch`
+                    ].filter(Boolean).join(' ') || 'N/A');
+                    const resolution = item.width === 0 ? 'N/A' : item.resolution || 'N/A';
+                    meta.textContent = [
+                        `${resolution} | ${item.video_codec || 'N/A'} | ${item.size > 0 ? formatSize(item.size) : 'N/A'} | Quality Score: ${qualityScore} | Hash: ${item.hash || 'N/A'}`,
+                        `Duration: ${duration} | Dynamic range: ${item.streams?.dynamic_range || 'N/A'} | Color depth: ${depth > 0 ? depth + '-bit' : 'N/A'}`,
+                        `Audio format: ${item.audio_codec?.toUpperCase() || 'N/A'} | Audio streams: ${audio.length ? audio.length + ' — ' + audio.join(' · ') : 'N/A'}`
+                    ].join('\n');
                     
                     fileInfo.appendChild(header);
                     fileInfo.appendChild(meta);
@@ -430,7 +447,7 @@
             try {
                 const response = await fetch('/api/duplicates');
                 if (!response.ok) throw new Error('Failed to fetch duplicates');
-                duplicateGroups = await response.json();
+                duplicateGroups = (await response.json()) ?? [];
                 sortAndRender();
             } catch (error) {
                 container.innerHTML = `

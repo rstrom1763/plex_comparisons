@@ -694,6 +694,9 @@ func duplicatesHandler(plexDB *sql.DB) gin.HandlerFunc {
 			}
 		}
 
+		if err := structs.LoadDuplicateStreams(plexDB, result); err != nil {
+			log.Printf("Could not load optional stream details for duplicates: %v", err)
+		}
 		c.JSON(http.StatusOK, result)
 	}
 }
